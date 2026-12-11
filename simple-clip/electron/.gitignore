@@ -1,0 +1,33 @@
+# Dependencies (restored with `npm ci` from package-lock.json)
+node_modules/
+
+# Build output from `npm run package` / `npm run dist`
+dist/
+out/
+*.dmg
+*.zip
+
+# Generated icon source (build/icon.icns is checked in)
+build/icon.png
+
+# Logs and debug output
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# Environment and local config
+.env
+.env.*
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~

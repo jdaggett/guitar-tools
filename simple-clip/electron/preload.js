@@ -7,7 +7,8 @@ const str = v => (typeof v === 'string' ? v : '');
 contextBridge.exposeInMainWorld('wfpNative', {
   // the real path of a File from <input type=file> or drag and drop
   pathFor: file => { try { return webUtils.getPathForFile(file) || null; } catch (e) { return null; } },
-  openDialog: (prompt, audioOnly) => ipcRenderer.invoke('open-dialog', str(prompt), !!audioOnly),
+  openDialog: (prompt, mode, dir) => ipcRenderer.invoke('open-dialog', str(prompt), mode === 'settings' || mode === 'audio' ? mode : !!mode, str(dir)),
+  settingsDir: () => ipcRenderer.invoke('settings-dir'),   // ~/.simple-clip, created if missing
   saveDialog: (name, dir, ext, desc) => ipcRenderer.invoke('save-dialog', str(name), str(dir), str(ext), str(desc)),
   fs: {
     stat: p => ipcRenderer.invoke('fs-stat', str(p)),

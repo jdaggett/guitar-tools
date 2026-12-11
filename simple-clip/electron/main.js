@@ -12,12 +12,15 @@ const path = require('path');
 const fs = require('fs/promises');
 const fss = require('fs');
 const { pathToFileURL } = require('url');
+const os = require('os');
 
 const AUDIO = ['mp3', 'wav', 'wave', 'aif', 'aiff', 'aifc', 'flac', 'm4a', 'aac', 'ogg', 'oga', 'opus'];
 const READABLE = new Set([...AUDIO, 'wfp', 'json']);
 const MAX_READ = 2 * 1024 ** 3;            // 2 GB: refuse anything bigger than an audio file plausibly is
 const MAX_WRITE = 2 * 1024 ** 3;
 const PAGE = path.join(__dirname, 'app', 'simple-clip.html');
+const SETTINGS_DIR = path.join(os.homedir(), '.simple-clip');   // where settings files (.wfp) are kept by default
+const ensureSettingsDir = () => fs.mkdir(SETTINGS_DIR, { recursive: true }).then(() => SETTINGS_DIR);
 const PAGE_URL = pathToFileURL(PAGE).href;
 
 let win = null;
@@ -89,12 +92,15 @@ app.on('web-contents-created', (e, contents) => {
 /* ---------- bridge used by the page (see preload.js) ---------- */
 ipcMain.on('ready', e => { if (!fromOurPage(e)) return; rendererReady = true; while (queued.length) sendOpen(queued.shift()); });
 
-ipcMain.handle('open-dialog', guard(async (prompt, audioOnly) => {
+// mode: true or 'audio' → audio files; 'settings' → .wfp settings files; anything else → audio or settings
+ipcMain.handle('open-dialog', guard(async (prompt, mode, dir) => {
   const title = isStr(prompt, 200) ? prompt : 'Open';
+  const filters = mode === true || mode === 'audio' ? [{ name: 'Audio', extensions: AUDIO }]
+    : mode === 'settings' ? [{ name: 'Simple Clip settings', extensions: ['wfp', 'json'] }]
+    : [{ name: 'Audio or settings', extensions: [...AUDIO, 'wfp', 'json'] }, { name: 'All files', extensions: ['*'] }];
   const r = await dialog.showOpenDialog(win, {
-    title, message: title, properties: ['openFile'],
-    filters: audioOnly ? [{ name: 'Audio', extensions: AUDIO }]
-      : [{ name: 'Audio or settings', extensions: [...AUDIO, 'wfp', 'json'] }, { name: 'All files', extensions: ['*'] }]
+    title, message: title, properties: ['openFile', 'showHiddenFiles'], filters,
+    ...(isStr(dir) && path.isAbsolute(dir) ? { defaultPath: dir } : {})
   });
   if (r.canceled || !r.filePaths.length) return null;
   const p = r.filePaths[0];
@@ -114,6 +120,8 @@ ipcMain.handle('save-dialog', guard(async (name, dir, ext, desc) => {
   pickedForWrite.add(path.resolve(r.filePath));
   return r.filePath;
 }));
+
+ipcMain.handle('settings-dir', guard(() => ensureSettingsDir()));
 
 ipcMain.handle('fs-stat', guard(async p => {
   const real = await canRead(p); if (!real) throw new Error('Not allowed: ' + p);
@@ -152,6 +160,8 @@ function buildMenu() {
       { role: 'recentDocuments', submenu: [{ role: 'clearRecentDocuments' }] },
       { type: 'separator' },
       { label: 'Export Settings…', accelerator: 'CmdOrCtrl+S', click: cmd('saveBtn') },
+      { label: 'Import Settings…', accelerator: 'CmdOrCtrl+Shift+O', click: cmd('setImpBtn') },
+      { label: 'Show Settings Folder', click: async () => shell.openPath(await ensureSettingsDir()) },
       { label: 'Convert Audio…', accelerator: 'CmdOrCtrl+Shift+E', click: cmd('convBtn') },
       { type: 'separator' },
       { role: 'close' }
@@ -183,6 +193,7 @@ else {
     // the page loads nothing from the network
     session.defaultSession.webRequest.onBeforeRequest((d, cb) => cb({ cancel: /^(https?|wss?|ftp):/i.test(d.url) }));
 
+    await ensureSettingsDir().catch(() => {});
     buildMenu();
     createWindow();
     // a file passed on the command line (`electron . song.wav` when running from source)

@@ -21,11 +21,15 @@ The Electron build of `simple-clip.html`, with native macOS file handling.
 - **Opening a settings file reloads its audio.** When you open a `.wfp`, the app loads the audio from the saved path and then applies the loops, markers, zoom, speed, volume, color and view settings.
   - If the audio is no longer at that path, you're asked "Would you like to locate it?" Choosing **OK** opens a file dialog. The next export stores the new path.
   - The app also checks the file's SHA-256 and warns you if it differs from the one that was saved.
+- **Settings folder.** The app creates `~/.simple-clip` the first time it starts. Export settings saves there by default, and each settings file records the full path to its audio, so one `.wfp` brings back one clip.
+  - The **Import settings** button (next to Export settings), or **File ▸ Import Settings…** (⇧⌘O), opens a file dialog in that folder. Choosing a `.wfp` loads its audio and applies its loops, markers and settings.
+  - **File ▸ Show Settings Folder** opens the folder in Finder.
 - **Native dialogs.** Exporting settings, converting audio and exporting a loop all use macOS save dialogs. The save dialog opens next to the audio file by default.
 - **Finder integration.** Double-click a `.wfp` file to open it in Simple Clip. You can also drop audio or `.wfp` files on the Dock icon, or use **File ▸ Open Recent**.
 - **Menu shortcuts:**
   - **File ▸ Open…** (⌘O)
   - **File ▸ Export Settings…** (⌘S)
+  - **File ▸ Import Settings…** (⇧⌘O)
   - **File ▸ Convert Audio…** (⇧⌘E)
 - **Works fully offline.** The libraries and fonts are built into the app.
 

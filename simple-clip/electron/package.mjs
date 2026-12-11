@@ -43,8 +43,9 @@ for (const arch of archs) {
       [FuseV1Options.EnableNodeCliInspectArguments]: false,
       [FuseV1Options.OnlyLoadAppFromAsar]: true,
       [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
-      [FuseV1Options.EnableCookieEncryption]: true,
-      [FuseV1Options.GrantFileProtocolExtraPrivileges]: false
+      [FuseV1Options.EnableCookieEncryption]: true
+      // GrantFileProtocolExtraPrivileges stays on: the app's page is loaded from file:// inside app.asar,
+      // and turning it off makes that load fail (ERR_FILE_NOT_FOUND, a blank window)
     });
     execFileSync('codesign', ['--force', '--deep', '--sign', '-', appPath], { stdio: 'inherit' });
     console.log('hardened and ad-hoc signed', appPath);
