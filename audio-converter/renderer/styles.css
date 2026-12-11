@@ -1,0 +1,129 @@
+:root {
+  --bg: #15171c;
+  --panel: #1e2128;
+  --line: #2c3039;
+  --text: #eef0f4;
+  --muted: #9aa1ad;
+  --accent: #ffb057;
+  --accent-2: #5ec8c0;
+  --danger: #ff6b6b;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f3f4f7; --panel: #ffffff; --line: #dfe2e8; --text: #1b1e24; --muted: #646b78;
+    --accent: #e8822a; --accent-2: #138a82; color-scheme: light;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg); color: var(--text);
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  user-select: none; -webkit-user-select: none; overflow: hidden;
+}
+
+.titlebar {
+  height: 30px; display: flex; align-items: center; justify-content: center; position: relative;
+  -webkit-app-region: drag;
+}
+.title { font-weight: 600; font-size: 13px; color: var(--muted); }
+.icon-btn {
+  -webkit-app-region: no-drag; position: absolute; right: 10px; top: 3px;
+  width: 26px; height: 24px; border-radius: 6px; border: 0; background: transparent; color: var(--muted);
+  display: grid; place-items: center; cursor: default;
+}
+.icon-btn:hover { background: var(--line); color: var(--text); }
+
+main { display: flex; flex-direction: column; align-items: center; padding: 0 24px; }
+
+.stage { position: relative; width: 180px; height: 180px; }
+
+/* Ring spinner under the progress line, shown while converting */
+.spinner {
+  width: 16px; height: 16px; border-radius: 50%; margin: 8px auto 0;
+  border: 2.5px solid var(--line); border-top-color: var(--accent);
+  animation: spin .8s linear infinite;
+}
+.spinner[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 1.6s; } }
+
+/* The 180 x 180 drop target */
+.drop {
+  position: relative; width: 180px; height: 180px; border-radius: 12px; outline: none;
+  transition: transform .18s ease;
+}
+.drop .art { width: 180px; height: 180px; display: block; pointer-events: none; transition: filter .18s ease; }
+.drop .ring {
+  position: absolute; inset: 14px; border-radius: 36px; pointer-events: none;
+  border: 2px dashed transparent; transition: border-color .18s ease, box-shadow .18s ease;
+}
+.drop:hover .art { filter: brightness(1.05); }
+.drop:focus-visible .ring { border-color: var(--muted); }
+.drop.over { transform: scale(1.04); }
+.drop.over .art { filter: brightness(1.12) saturate(1.1); }
+.drop.over .ring { border-color: var(--accent); box-shadow: 0 0 24px 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* Converting: a wave runs through the bars from left to right while the arrows spin. */
+.wbar, .spin { transform-box: fill-box; transform-origin: center; }
+.drop.busy .wbar { animation: wave 1.2s ease-in-out infinite; animation-delay: calc(var(--i) * 0.075s); }
+.drop.busy .spin { animation: spin 1.2s linear infinite; }
+@keyframes wave {
+  0%, 100% { transform: scaleY(1); }
+  25%      { transform: scaleY(0.35); }
+  50%      { transform: scaleY(1.12); }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .drop.busy .wbar { animation-duration: 2.4s; }
+  .drop.busy .spin { animation-duration: 2.4s; }
+}
+
+/* Format buttons: convert the current file again */
+.chips { display: flex; gap: 6px; margin: 6px 0 10px; }
+.chips button {
+  font: inherit; font-size: 11px; font-weight: 600; letter-spacing: .04em; padding: 3px 9px; border-radius: 99px;
+  border: 1px solid var(--line); background: transparent; color: var(--text); cursor: default;
+  transition: border-color .15s ease, color .15s ease, background .15s ease, opacity .15s ease;
+}
+.chips button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.chips button:active:not(:disabled) { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.chips button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chips button:disabled { color: var(--muted); }
+.chips button.source { text-decoration: line-through; opacity: .45; }
+.chips button.target { border-color: var(--accent); color: var(--accent); opacity: 1; }
+
+.status { width: 100%; text-align: center; }
+.line1 { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.line2 { color: var(--muted); font-size: 12px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.line1.error { color: var(--danger); }
+.bar { height: 5px; border-radius: 3px; background: var(--line); margin: 10px auto 0; width: 126px; overflow: hidden; }
+.fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent-2), var(--accent)); transition: width .12s linear; }
+.actions { margin-top: 8px; display: flex; gap: 8px; justify-content: center; }
+
+.btn {
+  font: inherit; padding: 4px 14px; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--text); cursor: default;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #1b1e24; font-weight: 600; }
+
+/* Settings sheet */
+.sheet { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: grid; place-items: start center; padding: 32px 12px 8px; }
+.sheet[hidden] { display: none; }
+.sheet-card {
+  width: 100%; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; box-shadow: 0 20px 60px rgba(0,0,0,.4);
+}
+.sheet-card h2 { margin: 0 0 8px; font-size: 14px; }
+.hint { color: var(--muted); margin: 0 0 12px; font-size: 12px; }
+.hint.small { font-size: 11px; margin: 4px 0 0; }
+.rows { display: grid; gap: 5px; margin-bottom: 6px; }
+.row { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; }
+.row label { font-weight: 600; text-align: right; }
+select {
+  font: inherit; font-size: 12px; padding: 3px 4px; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--bg); min-width: 0; color: var(--text);
+}
+.sheet-actions { display: flex; justify-content: flex-end; margin-top: 8px; }

@@ -1,0 +1,84 @@
+{
+  "name": "audio-converter",
+  "productName": "Audio Converter",
+  "version": "1.0.0",
+  "description": "Drop an audio file on the icon and convert it to MP3, WAV, AIFF, FLAC, M4A or OGG.",
+  "author": "Jeremy Daggett",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/convert-test.js",
+    "dist": "electron-builder --mac --arm64",
+    "dist:universal": "electron-builder --mac --universal"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "27.0.0-alpha.17"
+  },
+  "build": {
+    "appId": "com.jdaggett.audioconverter",
+    "productName": "Audio Converter",
+    "mac": {
+      "category": "public.app-category.music",
+      "icon": "build/icon.icns",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "sign": {
+        "identity": null
+      }
+    },
+    "dmg": {
+      "title": "Audio Converter"
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "mp3",
+          "wav",
+          "wave",
+          "aif",
+          "aiff",
+          "aifc",
+          "flac",
+          "m4a",
+          "ogg",
+          "oga",
+          "aac",
+          "mp4",
+          "caf",
+          "opus",
+          "wma",
+          "m4b",
+          "webm",
+          "mka"
+        ],
+        "name": "Audio File",
+        "role": "Viewer",
+        "rank": "Alternate"
+      }
+    ],
+    "asar": {
+      "unpack": [
+        "node_modules/ffmpeg-static/**"
+      ]
+    },
+    "fileOptions": {
+      "files": [
+        "main.js",
+        "preload.js",
+        "converter.js",
+        "renderer/**",
+        "package.json"
+      ]
+    }
+  },
+  "overrides": {
+    "tar": "^8.1.7"
+  }
+}
