@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>24-Fret 3D Guitar Fretboard &amp; Chord Viewer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b0f15;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #f1f5f9;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Translucent dark glass HUD styling */
+    .glass-panel {
+      background: rgba(14, 19, 27, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Custom slider styling */
+    input[type="range"].viewer-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(148, 163, 184, 0.24);
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+
+    input[type="range"].viewer-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #38bdf8;
+      cursor: pointer;
+      box-shadow: 0 2px 7px rgba(0, 0, 0, 0.65);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="range"].viewer-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.22);
+    }
+
+    input[type="range"].viewer-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #38bdf8;
+      cursor: pointer;
+      box-shadow: 0 2px 7px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Thin custom scrollbar inside chord list */
+    .chord-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .chord-scroll::-webkit-scrollbar-track {
+      background: rgba(30, 41, 59, 0.35);
+      border-radius: 9999px;
+    }
+    .chord-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+
+  <!-- Primary ESM import map (jsdelivr); code automatically falls back to unpkg on failure -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.inset-0{inset:0px}.bottom-3{bottom:0.75rem}.left-0{left:0px}.left-1\/2{left:50%}.right-0{right:0px}.right-3{right:0.75rem}.top-0{top:0px}.top-20{top:5rem}.z-20{z-index:20}.z-30{z-index:30}.z-50{z-index:50}.ml-auto{margin-left:auto}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-2\.5{margin-top:0.625rem}.mt-3{margin-top:0.75rem}.inline-block{display:inline-block}.flex{display:flex}.hidden{display:none}.h-2\.5{height:0.625rem}.h-4{height:1rem}.h-5{height:1.25rem}.max-h-48{max-height:12rem}.w-12{width:3rem}.w-14{width:3.5rem}.w-2\.5{width:0.625rem}.w-4{width:1rem}.w-\[94vw\]{width:94vw}.w-\[calc\(100vw-1\.5rem\)\]{width:calc(100vw - 1.5rem)}.w-full{width:100%}.w-5{width:1.25rem}.min-w-0{min-width:0px}.max-w-3xl{max-width:48rem}.max-w-\[270px\]{max-width:270px}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-emerald-300\/60{border-color:rgb(110 231 183 / 0.6)}.border-rose-500\/40{border-color:rgb(244 63 94 / 0.4)}.border-sky-400\/30{border-color:rgb(56 189 248 / 0.3)}.border-sky-400\/40{border-color:rgb(56 189 248 / 0.4)}.border-slate-600\/60{border-color:rgb(71 85 105 / 0.6)}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-slate-700\/60{border-color:rgb(51 65 85 / 0.6)}.border-slate-700\/70{border-color:rgb(51 65 85 / 0.7)}.border-slate-700\/80{border-color:rgb(51 65 85 / 0.8)}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.bg-rose-400{--tw-bg-opacity:1;background-color:rgb(251 113 133 / var(--tw-bg-opacity, 1))}.bg-sky-400{--tw-bg-opacity:1;background-color:rgb(56 189 248 / var(--tw-bg-opacity, 1))}.bg-sky-600\/90{background-color:rgb(2 132 199 / 0.9)}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-800\/80{background-color:rgb(30 41 59 / 0.8)}.bg-slate-950\/90{background-color:rgb(2 6 23 / 0.9)}.bg-slate-900\/90{background-color:rgb(15 23 42 / 0.9)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-6{padding:1.5rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.pb-2{padding-bottom:0.5rem}.pr-0\.5{padding-right:0.125rem}.pt-1{padding-top:0.25rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-\[10px\]{font-size:10px}.font-medium{font-weight:500}.font-semibold{font-weight:600}.font-bold{font-weight:700}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.opacity-0{opacity:0}.opacity-100{opacity:1}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.hover\:border-rose-400\/40:hover{border-color:rgb(251 113 133 / 0.4)}.hover\:bg-emerald-400:hover{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-500\/20:hover{background-color:rgb(244 63 94 / 0.2)}.hover\:bg-sky-500:hover{--tw-bg-opacity:1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:text-rose-200:hover{--tw-text-opacity:1;color:rgb(254 205 211 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.active\:scale-\[0\.98\]:active{--tw-scale-x:0.98;--tw-scale-y:0.98;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:bottom-4{bottom:1rem}.sm\:right-4{right:1rem}.sm\:inline{display:inline}.sm\:hidden{display:none}.sm\:w-64{width:16rem}.sm\:p-3\.5{padding:0.875rem}.sm\:p-4{padding:1rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xs{font-size:0.75rem;line-height:1rem}}@media (min-width: 768px){.md\:inline{display:inline}}@media (min-width: 1280px){.xl\:flex{display:flex}}</style></head>
+<body>
+  <!-- Full-Viewport WebGL Container -->
+  <div id="canvas-container"><canvas data-engine="three.js r160" width="2290" height="1860" style="display: block; width: 1145px; height: 930px; touch-action: none; cursor: grab;"></canvas></div>
+
+  <!-- Explicit Fatal Error Banner -->
+  <div id="error-banner" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90">
+    <div class="glass-panel max-w-lg w-full rounded-2xl p-6 border border-rose-500/40 text-left">
+      <div class="flex items-center gap-2.5 text-rose-400 font-semibold text-base">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+        3D Fretboard Viewer Error
+      </div>
+      <p id="error-message" class="mt-2.5 text-sm text-slate-300 leading-relaxed">
+        WebGL or Three.js modules could not be initialized.
+      </p>
+      <p class="mt-3 text-xs text-slate-400 leading-relaxed">
+        Check that WebGL hardware acceleration is enabled in your browser and that outbound CDN access (jsdelivr/unpkg) is reachable, then reload.
+      </p>
+    </div>
+  </div>
+
+  <!-- Top Bar: Title + Navigation Hint + Prominent Download HTML Button -->
+  <header class="pointer-events-none fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 flex flex-wrap items-start justify-between gap-2.5">
+    <div class="glass-panel pointer-events-auto rounded-2xl px-4 py-2.5 max-w-md">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400 shadow-sm"></span>
+        <h1 class="text-sm sm:text-base font-semibold tracking-tight text-slate-100">
+          24-Fret 3D Guitar Fretboard &amp; Chord Viewer
+        </h1>
+      </div>
+      <p class="text-[11px] sm:text-xs text-slate-400 mt-1 leading-relaxed">
+        Click any string &amp; fret (0–24) to build a 6-string, 4-finger white chord shape. Drag ↕ to tilt (6th ↔ 1st str), right-drag to pan, scroll to zoom.
+      </p>
+    </div>
+
+    <div class="pointer-events-auto flex items-center gap-2.5 ml-auto">
+      <div class="glass-panel rounded-2xl px-3.5 py-2 hidden xl:flex items-center gap-3 text-xs text-slate-300">
+        <span class="flex items-center gap-1.5">
+          <kbd class="px-1.5 py-0.5 text-[11px] font-medium bg-slate-800 border border-slate-700 rounded-md text-slate-200">Click</kbd>
+          Note
+        </span>
+        <span class="text-slate-600">|</span>
+        <span class="flex items-center gap-1.5">
+          <kbd class="px-1.5 py-0.5 text-[11px] font-medium bg-slate-800 border border-slate-700 rounded-md text-slate-200">Drag ↕</kbd>
+          Tilt
+        </span>
+        <span class="text-slate-600">|</span>
+        <span class="flex items-center gap-1.5">
+          <kbd class="px-1.5 py-0.5 text-[11px] font-medium bg-slate-800 border border-slate-700 rounded-md text-slate-200">Right-Drag</kbd>
+          Pan
+        </span>
+        <span class="text-slate-600">|</span>
+        <span class="flex items-center gap-1.5">
+          <kbd class="px-1.5 py-0.5 text-[11px] font-medium bg-slate-800 border border-slate-700 rounded-md text-slate-200">Scroll</kbd>
+          Zoom
+        </span>
+      </div>
+
+      <button id="btn-download-html" type="button" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 border border-emerald-300/60 shadow-lg transition cursor-pointer flex items-center gap-2">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"></path>
+        </svg>
+        <span>Download HTML</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Status Toast -->
+  <div id="status-toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none transition-opacity duration-300 opacity-0">
+    <div id="status-toast-text" class="glass-panel rounded-full px-4 py-1.5 text-xs font-medium text-slate-100 border border-sky-400/30">Added G4 (1st (High E), fret 3)</div>
+  </div>
+
+  <!-- Compact Chord Shape Inspector (Right / Top-Right below header on desktop, collapsible/compact on mobile) -->
+  <aside aria-label="Chord Shape Inspector" class="fixed top-20 right-3 sm:right-4 z-20 w-[calc(100vw-1.5rem)] max-w-[270px] sm:w-64 glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
+    <div class="flex items-center justify-between gap-2 border-b border-slate-700/70 pb-2">
+      <div>
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-200">
+          Chord Shape
+        </h2>
+        <p id="finger-summary" class="text-[11px] text-slate-400 mt-0.5">6/6 strings • 4/4 fingers</p>
+      </div>
+      <button id="btn-clear-chord" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-rose-500/20 hover:text-rose-200 hover:border-rose-400/40 text-slate-300 border border-slate-700 transition cursor-pointer">
+        Clear Chord
+      </button>
+    </div>
+
+    <div id="chord-notes-list" class="chord-scroll max-h-48 overflow-y-auto flex flex-col gap-1.5 pr-0.5">
+              <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-800/80 border border-slate-700/70 px-2.5 py-1.5 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-full bg-white text-slate-950 font-bold text-[11px] flex items-center justify-center shrink-0">
+                    2
+                  </span>
+                  <div class="truncate">
+                    <div class="font-semibold text-slate-100 truncate">6th (Low E)</div>
+                    <div class="text-[11px] text-slate-400">Fret 3 • <span class="text-sky-300 font-medium">G2</span></div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-900/90 text-slate-300 border border-slate-700/80 shrink-0">
+                  Finger 2
+                </span>
+              </div>
+            
+              <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-800/80 border border-slate-700/70 px-2.5 py-1.5 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-full bg-white text-slate-950 font-bold text-[11px] flex items-center justify-center shrink-0">
+                    1
+                  </span>
+                  <div class="truncate">
+                    <div class="font-semibold text-slate-100 truncate">5th (A)</div>
+                    <div class="text-[11px] text-slate-400">Fret 2 • <span class="text-sky-300 font-medium">B2</span></div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-900/90 text-slate-300 border border-slate-700/80 shrink-0">
+                  Finger 1
+                </span>
+              </div>
+            
+              <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-800/80 border border-slate-700/70 px-2.5 py-1.5 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-full bg-white text-slate-950 font-bold text-[11px] flex items-center justify-center shrink-0">
+                    O
+                  </span>
+                  <div class="truncate">
+                    <div class="font-semibold text-slate-100 truncate">4th (D)</div>
+                    <div class="text-[11px] text-slate-400">Open • <span class="text-sky-300 font-medium">D3</span></div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-900/90 text-slate-300 border border-slate-700/80 shrink-0">
+                  Open
+                </span>
+              </div>
+            
+              <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-800/80 border border-slate-700/70 px-2.5 py-1.5 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-full bg-white text-slate-950 font-bold text-[11px] flex items-center justify-center shrink-0">
+                    O
+                  </span>
+                  <div class="truncate">
+                    <div class="font-semibold text-slate-100 truncate">3rd (G)</div>
+                    <div class="text-[11px] text-slate-400">Open • <span class="text-sky-300 font-medium">G3</span></div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-900/90 text-slate-300 border border-slate-700/80 shrink-0">
+                  Open
+                </span>
+              </div>
+            
+              <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-800/80 border border-slate-700/70 px-2.5 py-1.5 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-full bg-white text-slate-950 font-bold text-[11px] flex items-center justify-center shrink-0">
+                    3
+                  </span>
+                  <div class="truncate">
+                    <div class="font-semibold text-slate-100 truncate">2nd (B)</div>
+                    <div class="text-[11px] text-slate-400">Fret 3 • <span class="text-sky-300 font-medium">D4</span></div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-900/90 text-slate-300 border border-slate-700/80 shrink-0">
+                  Finger 3
+                </span>
+              </div>
+            
+              <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-800/80 border border-slate-700/70 px-2.5 py-1.5 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-full bg-white text-slate-950 font-bold text-[11px] flex items-center justify-center shrink-0">
+                    4
+                  </span>
+                  <div class="truncate">
+                    <div class="font-semibold text-slate-100 truncate">1st (High E)</div>
+                    <div class="text-[11px] text-slate-400">Fret 3 • <span class="text-sky-300 font-medium">G4</span></div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-900/90 text-slate-300 border border-slate-700/80 shrink-0">
+                  Finger 4
+                </span>
+              </div>
+            </div>
+  </aside>
+
+  <!-- Bottom Control Bar: Tilt Presets, Reset, Tilt Slider, Body -> Nut Slope Slider -->
+  <footer class="fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 w-[94vw] max-w-3xl">
+    <div class="glass-panel rounded-2xl p-3 sm:p-3.5 flex flex-col gap-2.5">
+      <!-- Quick Tilt View Buttons + Reset View -->
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <button id="btn-player-view" type="button" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-sky-600/90 hover:bg-sky-500 active:scale-[0.98] text-white border border-sky-400/40 transition cursor-pointer shadow-md">
+          6th Str Player View
+        </button>
+
+        <button id="btn-mid-tilt" type="button" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-100 border border-slate-600/60 transition cursor-pointer">
+          45° Tilt
+        </button>
+
+        <button id="btn-top-view" type="button" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-100 border border-slate-600/60 transition cursor-pointer">
+          1st Str Top View
+        </button>
+
+        <button id="btn-reset-view" type="button" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800/80 hover:bg-slate-700 active:scale-[0.98] text-slate-300 hover:text-white border border-slate-700/70 transition cursor-pointer">
+          Reset View
+        </button>
+      </div>
+
+      <!-- Polar Tilt Slider (6th String <-> 1st String) -->
+      <div class="flex items-center gap-3 px-1">
+        <span class="text-[11px] font-medium text-slate-400 whitespace-nowrap hidden sm:inline">
+          6th Str (Player)
+        </span>
+        <label for="tilt-slider" class="text-xs font-medium text-slate-300 whitespace-nowrap sm:hidden">
+          Tilt:
+        </label>
+        <input id="tilt-slider" type="range" min="6" max="84" value="52" step="0.5" class="viewer-slider w-full" aria-label="Tilt angle between 6th string and 1st string">
+        <span class="text-[11px] font-medium text-slate-400 whitespace-nowrap hidden sm:inline">
+          1st Str (Top)
+        </span>
+        <span id="tilt-value" class="text-xs font-mono text-slate-200 w-12 text-right">52°</span>
+      </div>
+
+      <!-- Body -> Nut Slope Control (+ raises Body +X and lowers Nut -X) -->
+      <div class="flex items-center gap-3 px-1 pt-1 border-t border-slate-700/60">
+        <span class="text-[11px] font-medium text-slate-400 whitespace-nowrap hidden md:inline">
+          Nut High
+        </span>
+        <label for="slope-slider" class="text-xs font-medium text-slate-200 whitespace-nowrap">
+          Body → Nut Slope:
+        </label>
+        <input id="slope-slider" type="range" min="-14" max="14" value="8.5" step="0.5" class="viewer-slider w-full" aria-label="Body to Nut slope angle in degrees">
+        <span class="text-[11px] font-medium text-slate-400 whitespace-nowrap hidden md:inline">
+          Body High
+        </span>
+        <span id="slope-value" class="text-xs font-mono text-sky-300 w-14 text-right">+8.5°</span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    /**
+     * Report fatal WebGL / module errors cleanly with a visible overlay.
+     */
+    function reportFatalError(err) {
+      console.error('3D Guitar Fretboard Viewer Error:', err);
+      const banner = document.getElementById('error-banner');
+      const msg = document.getElementById('error-message');
+      if (banner) banner.classList.remove('hidden');
+      if (msg && err) {
+        msg.textContent = typeof err === 'string' ? err : (err.message || String(err));
+      }
+    }
+
+    window.addEventListener('error', (event) => {
+      if (event && event.message) {
+        reportFatalError(event.message);
+      }
+    });
+
+    window.addEventListener('unhandledrejection', (event) => {
+      if (event && event.reason) {
+        reportFatalError(event.reason);
+      }
+    });
+
+    /**
+     * Resilient CDN loader: tries jsdelivr first, falls back to unpkg if needed.
+     */
+    async function loadThreeModules() {
+      try {
+        const [THREE, controlsMod] = await Promise.all([
+          import('three'),
+          import('three/addons/controls/OrbitControls.js')
+        ]);
+        return { THREE, OrbitControls: controlsMod.OrbitControls };
+      } catch (primaryErr) {
+        console.warn('jsdelivr import failed, falling back to unpkg:', primaryErr);
+        const [THREE, controlsMod] = await Promise.all([
+          import('https://unpkg.com/three@0.160.0/build/three.module.js'),
+          import('https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js')
+        ]);
+        return { THREE, OrbitControls: controlsMod.OrbitControls };
+      }
+    }
+
+    /**
+     * Check browser WebGL capability before creating a renderer.
+     */
+    function hasWebGL() {
+      try {
+        const c = document.createElement('canvas');
+        return Boolean(
+          window.WebGLRenderingContext &&
+          (c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl'))
+        );
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    /**
+     * Serialize this complete standalone HTML document and trigger a browser file download.
+     */
+    function downloadStandaloneHTML(filename = 'fretboard-3d-chord-viewer.html') {
+      try {
+        // Ensure slider attributes reflect latest DOM values in the exported HTML snapshot
+        const tiltSlider = document.getElementById('tilt-slider');
+        const slopeSlider = document.getElementById('slope-slider');
+        if (tiltSlider) tiltSlider.setAttribute('value', tiltSlider.value);
+        if (slopeSlider) slopeSlider.setAttribute('value', slopeSlider.value);
+
+        const htmlSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return true;
+      } catch (err) {
+        console.error('HTML download failed:', err);
+        return false;
+      }
+    }
+
+    /**
+     * Procedural textures for rosewood grain, wound strings, pearloid inlays, and crisp text labels.
+     */
+    function makeRosewoodTexture(THREE) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+
+      ctx.fillStyle = '#3b2416';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = 0; i < 680; i++) {
+        const y = Math.random() * canvas.height;
+        const h = 0.6 + Math.random() * 2.2;
+        const dark = Math.random() > 0.42;
+        ctx.fillStyle = dark
+          ? `rgba(18, 10, 5, ${0.08 + Math.random() * 0.16})`
+          : `rgba(104, 68, 44, ${0.05 + Math.random() * 0.11})`;
+        ctx.fillRect(0, y, canvas.width, h);
+      }
+
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 48; i++) {
+        ctx.beginPath();
+        const y0 = Math.random() * canvas.height;
+        ctx.strokeStyle = `rgba(15, 8, 4, ${0.06 + Math.random() * 0.09})`;
+        ctx.moveTo(0, y0);
+        for (let x = 0; x <= canvas.width; x += 64) {
+          const wave = Math.sin(x * 0.011 + i * 0.75) * 3.2;
+          ctx.lineTo(x, y0 + wave);
+        }
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function makeWoundTexture(THREE) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+
+      ctx.fillStyle = '#b4bcc6';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (let x = 0; x < canvas.width; x += 4) {
+        ctx.fillStyle = 'rgba(24, 30, 38, 0.58)';
+        ctx.fillRect(x, 0, 1.5, canvas.height);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.fillRect(x + 1.5, 0, 1.5, canvas.height);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(140, 1);
+      return tex;
+    }
+
+    function makePearloidTexture(THREE) {
+      const size = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+
+      const grad = ctx.createRadialGradient(size * 0.4, size * 0.35, 6, size * 0.5, size * 0.5, size * 0.5);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.6, '#ece9e2');
+      grad.addColorStop(1, '#cfc9bc');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeTextTexture(THREE, text, color = '#cbd5e1', fontSize = 68) {
+      const size = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+
+      ctx.clearRect(0, 0, size, size);
+      ctx.fillStyle = color;
+      ctx.font = `700 ${fontSize}px Inter, -apple-system, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, size / 2, size / 2 + 2);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * Musical note calculation for Standard E tuning (6th E2 to 1st E4)
+     */
+    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    // String index 0 = 1st high E (MIDI 64 = E4), index 5 = 6th low E (MIDI 40 = E2)
+    const STRING_OPEN_MIDI = [64, 59, 55, 50, 45, 40];
+    const STRING_DISPLAY_NAMES = [
+      '1st (High E)',
+      '2nd (B)',
+      '3rd (G)',
+      '4th (D)',
+      '5th (A)',
+      '6th (Low E)'
+    ];
+
+    function getNoteName(stringIdx, fret) {
+      const midi = STRING_OPEN_MIDI[stringIdx] + fret;
+      const note = NOTE_NAMES[midi % 12];
+      const octave = Math.floor(midi / 12) - 1;
+      return `${note}${octave}`;
+    }
+
+    /**
+     * Main 3D Fretboard & Chord Viewer Application
+     */
+    async function initViewer() {
+      if (!hasWebGL()) {
+        reportFatalError('WebGL is not supported or is disabled in this browser.');
+        return;
+      }
+
+      let modules;
+      try {
+        modules = await loadThreeModules();
+      } catch (err) {
+        reportFatalError('Failed to load Three.js or OrbitControls: ' + (err && err.message ? err.message : err));
+        return;
+      }
+
+      const { THREE, OrbitControls } = modules;
+      const container = document.getElementById('canvas-container');
+      if (!container) {
+        reportFatalError('Missing #canvas-container element.');
+        return;
+      }
+
+      const MIN_POLAR_DEG = 6;
+      const MAX_POLAR_DEG = 84;
+      const DEFAULT_SLOPE_DEG = 5.5;
+      const MAX_FINGERS = 4;
+
+      const PRESETS = {
+        player: {
+          polarDeg: 58,
+          radius: 15.8,
+          target: new THREE.Vector3(-0.2, 0.0, 0.0),
+          label: '6th Str Player View'
+        },
+        midTilt: {
+          polarDeg: 44,
+          radius: 15.2,
+          target: new THREE.Vector3(-0.2, 0.0, 0.0),
+          label: '45° Tilt View'
+        },
+        topView: {
+          polarDeg: 10,
+          radius: 15.0,
+          target: new THREE.Vector3(-0.2, 0.0, 0.0),
+          label: '1st Str Top View'
+        }
+      };
+
+      const animState = {
+        targetPolarRad: null,
+        targetRadius: null,
+        targetLookAt: null,
+        targetGroupRotZ: null
+      };
+
+      // Chord state: Map from "stringIdx:fret" -> { stringIdx, fret, finger (1..4 or null for open) }
+      const chordMap = new Map();
+
+      let toastTimer = null;
+      function showToast(message) {
+        const toast = document.getElementById('status-toast');
+        const toastText = document.getElementById('status-toast-text');
+        if (!toast || !toastText) return;
+        toastText.textContent = message;
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100');
+          toast.classList.add('opacity-0');
+        }, 1800);
+      }
+
+      // Wire Download HTML button immediately
+      document.getElementById('btn-download-html')?.addEventListener('click', () => {
+        const ok = downloadStandaloneHTML('fretboard-3d-chord-viewer.html');
+        showToast(ok ? 'Downloaded fretboard-3d-chord-viewer.html' : 'Could not download HTML file');
+      });
+
+      // Scene & Camera
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b0f15);
+      scene.fog = new THREE.FogExp2(0x0b0f15, 0.011);
+
+      const camera = new THREE.PerspectiveCamera(
+        40,
+        Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight),
+        0.1,
+        150
+      );
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          antialias: true,
+          powerPreference: 'high-performance'
+        });
+      } catch (glErr) {
+        reportFatalError('Failed to create WebGLRenderer: ' + (glErr && glErr.message ? glErr.message : glErr));
+        return;
+      }
+
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      // Polar-constrained OrbitControls: azimuth locked to 0 so rotation is strictly 6th <-> 1st string tilt;
+      // panning and zooming remain completely free.
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.enablePan = true;
+      controls.screenSpacePanning = true;
+      controls.minDistance = 5.5;
+      controls.maxDistance = 32;
+      controls.minAzimuthAngle = 0;
+      controls.maxAzimuthAngle = 0;
+      controls.minPolarAngle = THREE.MathUtils.degToRad(MIN_POLAR_DEG);
+      controls.maxPolarAngle = THREE.MathUtils.degToRad(MAX_POLAR_DEG);
+
+      function setCameraPolar(polarDeg, radius, targetVec) {
+        const phi = THREE.MathUtils.degToRad(polarDeg);
+        controls.target.copy(targetVec);
+        camera.position.set(
+          targetVec.x,
+          targetVec.y + radius * Math.cos(phi),
+          targetVec.z + radius * Math.sin(phi)
+        );
+        controls.update();
+      }
+
+      setCameraPolar(PRESETS.player.polarDeg, PRESETS.player.radius, PRESETS.player.target);
+
+      controls.addEventListener('start', () => {
+        animState.targetPolarRad = null;
+        animState.targetRadius = null;
+        animState.targetLookAt = null;
+      });
+
+      // Lighting
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.72));
+
+      const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.9);
+      keyLight.position.set(2, 16, 11);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      keyLight.shadow.camera.near = 2;
+      keyLight.shadow.camera.far = 45;
+      const d = 16;
+      keyLight.shadow.camera.left = -d;
+      keyLight.shadow.camera.right = d;
+      keyLight.shadow.camera.top = d;
+      keyLight.shadow.camera.bottom = -d;
+      keyLight.shadow.bias = -0.0004;
+      scene.add(keyLight);
+
+      const frontFill = new THREE.DirectionalLight(0x93c5fd, 0.85);
+      frontFill.position.set(-4, 5, 15);
+      scene.add(frontFill);
+
+      const topRim = new THREE.DirectionalLight(0xfde68a, 1.15);
+      topRim.position.set(3, 10, -14);
+      scene.add(topRim);
+
+      // Guitar Assembly (positive Body -> Nut slope rotates around Z by -angle so +X body rises and -X nut lowers)
+      const guitarAssembly = new THREE.Group();
+      guitarAssembly.rotation.z = -THREE.MathUtils.degToRad(DEFAULT_SLOPE_DEG);
+      scene.add(guitarAssembly);
+
+      const rosewoodTex = makeRosewoodTexture(THREE);
+      const pearloidTex = makePearloidTexture(THREE);
+      const woundTex = makeWoundTexture(THREE);
+
+      const fretboardMat = new THREE.MeshStandardMaterial({
+        map: rosewoodTex || null,
+        color: rosewoodTex ? 0xffffff : 0x3b2416,
+        roughness: 0.48,
+        metalness: 0.05
+      });
+
+      const mapleMat = new THREE.MeshStandardMaterial({
+        color: 0xc99e67,
+        roughness: 0.42,
+        metalness: 0.04
+      });
+
+      const headstockMat = new THREE.MeshStandardMaterial({
+        color: 0x1a1d24,
+        roughness: 0.58,
+        metalness: 0.08
+      });
+
+      // 25.5" scale proportions across 24 frets
+      const scaleLength = 27.2;
+      const nutX = -10.5;
+      const fretPositions = [];
+      for (let f = 1; f <= 24; f++) {
+        fretPositions.push(nutX + scaleLength * (1 - Math.pow(2, -f / 12)));
+      }
+
+      const fret24X = fretPositions[23];
+      const fretboardEndX = fret24X + 0.45;
+      const fretboardLength = fretboardEndX - nutX;
+
+      const nutWidth = 3.45;
+      const heelWidth = 4.35;
+      const boardThickness = 0.24;
+
+      function getWidthAtX(x) {
+        const t = THREE.MathUtils.clamp((x - nutX) / fretboardLength, 0, 1);
+        return THREE.MathUtils.lerp(nutWidth, heelWidth, t);
+      }
+
+      // Rosewood fretboard
+      const boardShape = new THREE.Shape();
+      boardShape.moveTo(nutX, -nutWidth * 0.5);
+      boardShape.lineTo(fretboardEndX, -heelWidth * 0.5);
+      boardShape.lineTo(fretboardEndX, heelWidth * 0.5);
+      boardShape.lineTo(nutX, nutWidth * 0.5);
+      boardShape.closePath();
+
+      const boardGeo = new THREE.ExtrudeGeometry(boardShape, {
+        depth: boardThickness,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 1,
+        bevelSize: 0.02,
+        bevelThickness: 0.02
+      });
+      boardGeo.rotateX(Math.PI * 0.5);
+      const boardMesh = new THREE.Mesh(boardGeo, fretboardMat);
+      boardMesh.position.y = -0.02;
+      boardMesh.castShadow = true;
+      boardMesh.receiveShadow = true;
+      guitarAssembly.add(boardMesh);
+
+      // Maple neck shaft underneath
+      const neckShaftGeo = new THREE.CylinderGeometry(1.48, 1.88, fretboardLength - 0.1, 28, 1, false, 0, Math.PI);
+      neckShaftGeo.rotateZ(Math.PI * 0.5);
+      neckShaftGeo.rotateX(Math.PI);
+      const neckShaftMesh = new THREE.Mesh(neckShaftGeo, mapleMat);
+      neckShaftMesh.scale.set(1, 0.52, 1.04);
+      neckShaftMesh.position.set(nutX + fretboardLength * 0.5, -boardThickness + 0.02, 0);
+      neckShaftMesh.castShadow = true;
+      neckShaftMesh.receiveShadow = true;
+      guitarAssembly.add(neckShaftMesh);
+
+      // Body-side heel (+X)
+      const heelMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.65, 0.74, heelWidth + 0.85),
+        mapleMat
+      );
+      heelMesh.position.set(fretboardEndX + 0.72, -0.34, 0.2);
+      heelMesh.castShadow = true;
+      heelMesh.receiveShadow = true;
+      guitarAssembly.add(heelMesh);
+
+      // Headstock (-X)
+      const headstockLength = 3.1;
+      const hsShape = new THREE.Shape();
+      hsShape.moveTo(nutX - headstockLength, -(nutWidth * 0.5 + 0.35));
+      hsShape.lineTo(nutX, -nutWidth * 0.5);
+      hsShape.lineTo(nutX, nutWidth * 0.5);
+      hsShape.lineTo(nutX - headstockLength, nutWidth * 0.5 + 0.35);
+      hsShape.closePath();
+
+      const hsGeo = new THREE.ExtrudeGeometry(hsShape, {
+        depth: 0.28,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 1,
+        bevelSize: 0.03,
+        bevelThickness: 0.03
+      });
+      hsGeo.rotateX(Math.PI * 0.5);
+      const hsMesh = new THREE.Mesh(hsGeo, headstockMat);
+      hsMesh.position.set(0, -0.04, 0);
+      hsMesh.castShadow = true;
+      hsMesh.receiveShadow = true;
+      guitarAssembly.add(hsMesh);
+
+      // Bone nut
+      const nutMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.21, nutWidth + 0.02),
+        new THREE.MeshStandardMaterial({ color: 0xede6d6, roughness: 0.36, metalness: 0.04 })
+      );
+      nutMesh.position.set(nutX - 0.06, 0.075, 0);
+      nutMesh.castShadow = true;
+      nutMesh.receiveShadow = true;
+      guitarAssembly.add(nutMesh);
+
+      // 24 metallic frets
+      const fretMat = new THREE.MeshStandardMaterial({
+        color: 0xd8e0e8,
+        roughness: 0.22,
+        metalness: 0.9
+      });
+
+      fretPositions.forEach((fx) => {
+        const w = getWidthAtX(fx);
+        const fGeo = new THREE.CylinderGeometry(0.032, 0.032, w, 14);
+        fGeo.rotateX(Math.PI * 0.5);
+        const fMesh = new THREE.Mesh(fGeo, fretMat);
+        fMesh.position.set(fx, 0.02, 0);
+        fMesh.castShadow = true;
+        guitarAssembly.add(fMesh);
+      });
+
+      // Pearloid inlay dots: single at 3, 5, 7, 9, 15, 17, 19, 21; double at 12 and 24
+      const singleInlayFrets = [3, 5, 7, 9, 15, 17, 19, 21];
+      const doubleInlayFrets = [12, 24];
+      const inlayMat = new THREE.MeshStandardMaterial({
+        map: pearloidTex || null,
+        color: pearloidTex ? 0xffffff : 0xeae6dc,
+        roughness: 0.28,
+        metalness: 0.06
+      });
+      const inlayGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.015, 24);
+
+      function getFretSpaceCenterX(fretNum) {
+        const prevX = fretNum === 1 ? nutX : fretPositions[fretNum - 2];
+        const currX = fretPositions[fretNum - 1];
+        return (prevX + currX) * 0.5;
+      }
+
+      singleInlayFrets.forEach((fNum) => {
+        const cx = getFretSpaceCenterX(fNum);
+        const dot = new THREE.Mesh(inlayGeo, inlayMat);
+        dot.position.set(cx, 0.004, 0);
+        dot.receiveShadow = true;
+        guitarAssembly.add(dot);
+      });
+
+      doubleInlayFrets.forEach((fNum) => {
+        const cx = getFretSpaceCenterX(fNum);
+        const zOff = getWidthAtX(cx) * 0.24;
+
+        const d1 = new THREE.Mesh(inlayGeo, inlayMat);
+        d1.position.set(cx, 0.004, -zOff);
+        d1.receiveShadow = true;
+        guitarAssembly.add(d1);
+
+        const d2 = new THREE.Mesh(inlayGeo, inlayMat);
+        d2.position.set(cx, 0.004, zOff);
+        d2.receiveShadow = true;
+        guitarAssembly.add(d2);
+      });
+
+      // Fret numbers along top edge (-Z)
+      const topFretNumbers = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];
+      topFretNumbers.forEach((fNum) => {
+        const cx = getFretSpaceCenterX(fNum);
+        const edgeZ = -getWidthAtX(cx) * 0.5 - 0.34;
+        const tex = makeTextTexture(THREE, String(fNum), '#94a3b8', 64);
+        if (!tex) return;
+        const plane = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.56, 0.56),
+          new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+        );
+        plane.rotation.x = -Math.PI * 0.5;
+        plane.position.set(cx, 0.01, edgeZ);
+        guitarAssembly.add(plane);
+      });
+
+      // Six graduated metallic strings (index 0 = 1st high E at -Z ... index 5 = 6th low E at +Z)
+      const stringSpecs = [
+        { label: 'E', nutZ: -1.40, bodyZ: -1.82, radius: 0.012, wound: false },
+        { label: 'B', nutZ: -0.84, bodyZ: -1.09, radius: 0.015, wound: false },
+        { label: 'G', nutZ: -0.28, bodyZ: -0.36, radius: 0.019, wound: false },
+        { label: 'D', nutZ:  0.28, bodyZ:  0.36, radius: 0.024, wound: true  },
+        { label: 'A', nutZ:  0.84, bodyZ:  1.09, radius: 0.030, wound: true  },
+        { label: 'E', nutZ:  1.40, bodyZ:  1.82, radius: 0.036, wound: true  }
+      ];
+
+      const plainMat = new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        roughness: 0.18,
+        metalness: 0.95
+      });
+
+      const woundMat = new THREE.MeshStandardMaterial({
+        map: woundTex || null,
+        bumpMap: woundTex || null,
+        bumpScale: 0.008,
+        color: 0xcbd5e1,
+        roughness: 0.34,
+        metalness: 0.88
+      });
+
+      const postMat = new THREE.MeshStandardMaterial({
+        color: 0x94a3b8,
+        roughness: 0.25,
+        metalness: 0.9
+      });
+
+      const upVec = new THREE.Vector3(0, 1, 0);
+
+      function getStringZAtX(stringIdx, x) {
+        const s = stringSpecs[stringIdx];
+        const t = THREE.MathUtils.clamp((x - nutX) / (fretboardEndX - nutX), 0, 1.15);
+        return THREE.MathUtils.lerp(s.nutZ, s.bodyZ, t);
+      }
+
+      stringSpecs.forEach((s) => {
+        const pStart = new THREE.Vector3(nutX - 0.05, 0.175, s.nutZ);
+        const pEnd = new THREE.Vector3(fretboardEndX + 1.35, 0.225, s.bodyZ * 1.03);
+        const span = new THREE.Vector3().subVectors(pEnd, pStart);
+
+        const mesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(s.radius, s.radius, span.length(), 16),
+          s.wound ? woundMat : plainMat
+        );
+        mesh.position.copy(pStart).add(pEnd).multiplyScalar(0.5);
+        mesh.quaternion.setFromUnitVectors(upVec, span.clone().normalize());
+        mesh.castShadow = true;
+        guitarAssembly.add(mesh);
+
+        const postX = nutX - 1.25;
+        const postZ = s.nutZ * 1.08;
+        const pPost = new THREE.Vector3(postX, 0.05, postZ);
+        const tailSpan = new THREE.Vector3().subVectors(pStart, pPost);
+
+        const tailMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(s.radius, s.radius, tailSpan.length(), 12),
+          s.wound ? woundMat : plainMat
+        );
+        tailMesh.position.copy(pPost).add(pStart).multiplyScalar(0.5);
+        tailMesh.quaternion.setFromUnitVectors(upVec, tailSpan.clone().normalize());
+        guitarAssembly.add(tailMesh);
+
+        const postMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.085, 0.085, 0.08, 16),
+          postMat
+        );
+        postMesh.position.set(postX, 0.02, postZ);
+        guitarAssembly.add(postMesh);
+
+        const letterTex = makeTextTexture(THREE, s.label, '#f1f5f9', 76);
+        if (letterTex) {
+          const letterPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.54, 0.54),
+            new THREE.MeshBasicMaterial({ map: letterTex, transparent: true, depthWrite: false })
+          );
+          letterPlane.rotation.x = -Math.PI * 0.5;
+          letterPlane.position.set(nutX - 1.95, 0.02, postZ);
+          guitarAssembly.add(letterPlane);
+        }
+      });
+
+      /**
+       * Interactive Note Hit Targets (Frets 0–24 across all 6 strings) & Crisp White 3D Chord Markers
+       */
+      const hitTargets = [];
+      const hitTargetMat = new THREE.MeshBasicMaterial({
+        visible: false
+      });
+
+      function getNotePosition(stringIdx, fret) {
+        const x = fret === 0 ? nutX - 0.55 : getFretSpaceCenterX(fret);
+        const z = getStringZAtX(stringIdx, Math.max(nutX, x));
+        const y = 0.20;
+        return new THREE.Vector3(x, y, z);
+      }
+
+      for (let sIdx = 0; sIdx < 6; sIdx++) {
+        for (let fret = 0; fret <= 24; fret++) {
+          const pos = getNotePosition(sIdx, fret);
+          const hitMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(0.24, 12, 12),
+            hitTargetMat
+          );
+          hitMesh.position.copy(pos);
+          hitMesh.userData = { stringIdx: sIdx, fret };
+          guitarAssembly.add(hitMesh);
+          hitTargets.push(hitMesh);
+        }
+      }
+
+      // Hover ring indicator so clickable note positions feel responsive
+      const hoverRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.18, 0.24, 24),
+        new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.45,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        })
+      );
+      hoverRing.rotation.x = -Math.PI * 0.5;
+      hoverRing.visible = false;
+      guitarAssembly.add(hoverRing);
+
+      // Group holding crisp white 3D markers for active chord notes
+      const chordMarkersGroup = new THREE.Group();
+      guitarAssembly.add(chordMarkersGroup);
+
+      const whiteMarkerMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0x38bdf8,
+        emissiveIntensity: 0.14,
+        roughness: 0.22,
+        metalness: 0.05
+      });
+
+      const fingerBadgeTextures = new Map();
+      function getFingerBadgeTexture(text) {
+        if (!fingerBadgeTextures.has(text)) {
+          fingerBadgeTextures.set(text, makeTextTexture(THREE, text, '#0f172a', 78));
+        }
+        return fingerBadgeTextures.get(text);
+      }
+
+      /**
+       * Recompute finger numbers (1..4) for fretted notes in the current chord shape:
+       * - Open notes (fret === 0) are open strings (no finger used, labeled "O").
+       * - Fretted notes (fret > 0) are assigned fingers 1..4 in ascending fret order
+       *   (and string order on ties) so up to 4 fingers are cleanly represented.
+       */
+      function recomputeFingersAndRefresh() {
+        const frettedEntries = Array.from(chordMap.values())
+          .filter((item) => item.fret > 0)
+          .sort((a, b) => {
+            if (a.fret !== b.fret) return a.fret - b.fret;
+            return b.stringIdx - a.stringIdx; // lower/6th string first on same fret
+          });
+
+        // Clear previous finger assignments
+        chordMap.forEach((item) => {
+          item.finger = null;
+        });
+
+        let fingerNum = 1;
+        for (const item of frettedEntries) {
+          if (fingerNum <= MAX_FINGERS) {
+            item.finger = fingerNum;
+            fingerNum += 1;
+          } else {
+            item.finger = null;
+          }
+        }
+
+        rebuild3DChordMarkers();
+        renderChordInspector();
+      }
+
+      function rebuild3DChordMarkers() {
+        while (chordMarkersGroup.children.length > 0) {
+          const child = chordMarkersGroup.children[0];
+          chordMarkersGroup.remove(child);
+        }
+
+        chordMap.forEach((item) => {
+          const pos = getNotePosition(item.stringIdx, item.fret);
+          const markerGroup = new THREE.Group();
+          markerGroup.position.set(pos.x, pos.y + 0.03, pos.z);
+
+          const puck = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.24, 0.25, 0.075, 28),
+            whiteMarkerMat
+          );
+          puck.castShadow = true;
+          puck.receiveShadow = true;
+          markerGroup.add(puck);
+
+          const badgeText = item.fret === 0 ? 'O' : (item.finger ? String(item.finger) : '•');
+          const badgeTex = getFingerBadgeTexture(badgeText);
+          if (badgeTex) {
+            const badge = new THREE.Mesh(
+              new THREE.PlaneGeometry(0.38, 0.38),
+              new THREE.MeshBasicMaterial({
+                map: badgeTex,
+                transparent: true,
+                depthWrite: false
+              })
+            );
+            badge.rotation.x = -Math.PI * 0.5;
+            badge.position.y = 0.041;
+            markerGroup.add(badge);
+          }
+
+          chordMarkersGroup.add(markerGroup);
+        });
+      }
+
+      function renderChordInspector() {
+        const listEl = document.getElementById('chord-notes-list');
+        const summaryEl = document.getElementById('finger-summary');
+        if (!listEl || !summaryEl) return;
+
+        const entries = Array.from(chordMap.values()).sort((a, b) => b.stringIdx - a.stringIdx);
+        const usedFingers = new Set(entries.map((e) => e.finger).filter(Boolean));
+
+        summaryEl.textContent = `${entries.length}/6 strings • ${usedFingers.size}/${MAX_FINGERS} fingers`;
+
+        if (entries.length === 0) {
+          listEl.innerHTML = `
+            <div class="text-xs text-slate-400 py-3 text-center leading-relaxed">
+              Click notes on any of the 6 strings (frets 0–24). Up to 4 fingers are assigned automatically.
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = entries
+          .map((item) => {
+            const noteLabel = getNoteName(item.stringIdx, item.fret);
+            const fretLabel = item.fret === 0 ? 'Open' : `Fret ${item.fret}`;
+            const fingerBadge = item.fret === 0
+              ? 'Open'
+              : (item.finger ? `Finger ${item.finger}` : 'Extra');
+
+            return `
+              <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-800/80 border border-slate-700/70 px-2.5 py-1.5 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-full bg-white text-slate-950 font-bold text-[11px] flex items-center justify-center shrink-0">
+                    ${item.fret === 0 ? 'O' : (item.finger || '•')}
+                  </span>
+                  <div class="truncate">
+                    <div class="font-semibold text-slate-100 truncate">${STRING_DISPLAY_NAMES[item.stringIdx]}</div>
+                    <div class="text-[11px] text-slate-400">${fretLabel} • <span class="text-sky-300 font-medium">${noteLabel}</span></div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-900/90 text-slate-300 border border-slate-700/80 shrink-0">
+                  ${fingerBadge}
+                </span>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      /**
+       * Toggle a note at (stringIdx, fret) in the chord shape.
+       * Allows one note per string across all 6 strings and enforces at most 4 fretted fingers.
+       */
+      function toggleChordNote(stringIdx, fret) {
+        const key = `${stringIdx}:${fret}`;
+        if (chordMap.has(key)) {
+          chordMap.delete(key);
+          recomputeFingersAndRefresh();
+          showToast(`Removed ${STRING_DISPLAY_NAMES[stringIdx]} fret ${fret}`);
+          return;
+        }
+
+        // Count how many fretted notes currently exist (excluding same string replacement)
+        const existingOnString = Array.from(chordMap.keys()).find((k) => k.startsWith(`${stringIdx}:`));
+        const currentFrettedCount = Array.from(chordMap.values()).filter(
+          (item) => item.fret > 0 && `${item.stringIdx}:${item.fret}` !== existingOnString
+        ).length;
+
+        if (fret > 0 && currentFrettedCount >= MAX_FINGERS) {
+          showToast(`Maximum ${MAX_FINGERS} fretted fingers reached`);
+          return;
+        }
+
+        // Replace any existing note on the same string so each of the 6 strings has at most one active note
+        if (existingOnString) {
+          chordMap.delete(existingOnString);
+        }
+
+        chordMap.set(key, { stringIdx, fret, finger: null });
+        recomputeFingersAndRefresh();
+        showToast(`Added ${getNoteName(stringIdx, fret)} (${STRING_DISPLAY_NAMES[stringIdx]}, fret ${fret})`);
+      }
+
+      document.getElementById('btn-clear-chord')?.addEventListener('click', () => {
+        chordMap.clear();
+        recomputeFingersAndRefresh();
+        showToast('Chord cleared');
+      });
+
+      // Raycasting for pointer hover & click on fretboard note spots (distinguishing clean click from orbit drag)
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      let pointerDownPos = { x: 0, y: 0 };
+
+      function updatePointerNDC(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+        pointerNDC.y = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+      }
+
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        updatePointerNDC(e.clientX, e.clientY);
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(hitTargets, false);
+        if (hits.length > 0) {
+          const { stringIdx, fret } = hits[0].object.userData;
+          const pos = getNotePosition(stringIdx, fret);
+          hoverRing.position.set(pos.x, pos.y + 0.02, pos.z);
+          hoverRing.visible = true;
+          renderer.domElement.style.cursor = 'pointer';
+        } else {
+          hoverRing.visible = false;
+          renderer.domElement.style.cursor = 'grab';
+        }
+      });
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+      });
+
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        const dx = e.clientX - pointerDownPos.x;
+        const dy = e.clientY - pointerDownPos.y;
+        const moveDist = Math.hypot(dx, dy);
+        if (moveDist > 6) return; // Ignore drags
+
+        updatePointerNDC(e.clientX, e.clientY);
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(hitTargets, false);
+        if (hits.length > 0) {
+          const { stringIdx, fret } = hits[0].object.userData;
+          toggleChordNote(stringIdx, fret);
+        }
+      });
+
+      // Tilt & Body -> Nut Slope controls
+      const tiltSlider = document.getElementById('tilt-slider');
+      const tiltValueEl = document.getElementById('tilt-value');
+      const slopeSlider = document.getElementById('slope-slider');
+      const slopeValueEl = document.getElementById('slope-value');
+
+      function formatSignedDeg(deg) {
+        const r = Math.round(deg * 10) / 10;
+        return r > 0 ? `+${r}°` : `${r}°`;
+      }
+
+      function applySlopeDeg(deg, smooth = false) {
+        const clamped = THREE.MathUtils.clamp(Number(deg), -14, 14);
+        if (slopeSlider) slopeSlider.value = String(clamped);
+        if (slopeValueEl) slopeValueEl.textContent = formatSignedDeg(clamped);
+
+        // Positive Body -> Nut slope raises +X body and lowers -X nut
+        const rotZ = -THREE.MathUtils.degToRad(clamped);
+        if (smooth) {
+          animState.targetGroupRotZ = rotZ;
+        } else {
+          animState.targetGroupRotZ = null;
+          guitarAssembly.rotation.z = rotZ;
+        }
+      }
+
+      function syncTiltUI() {
+        const deg = Math.round(THREE.MathUtils.radToDeg(controls.getPolarAngle()));
+        if (tiltSlider && document.activeElement !== tiltSlider) {
+          tiltSlider.value = String(deg);
+        }
+        if (tiltValueEl) {
+          tiltValueEl.textContent = `${deg}°`;
+        }
+      }
+
+      function applyPreset(preset) {
+        animState.targetPolarRad = THREE.MathUtils.degToRad(preset.polarDeg);
+        animState.targetRadius = preset.radius;
+        animState.targetLookAt = preset.target.clone();
+        showToast(preset.label);
+      }
+
+      document.getElementById('btn-player-view')?.addEventListener('click', () => applyPreset(PRESETS.player));
+      document.getElementById('btn-mid-tilt')?.addEventListener('click', () => applyPreset(PRESETS.midTilt));
+      document.getElementById('btn-top-view')?.addEventListener('click', () => applyPreset(PRESETS.topView));
+      document.getElementById('btn-reset-view')?.addEventListener('click', () => {
+        applySlopeDeg(DEFAULT_SLOPE_DEG, true);
+        applyPreset(PRESETS.player);
+      });
+
+      tiltSlider?.addEventListener('input', (e) => {
+        animState.targetPolarRad = null;
+        animState.targetRadius = null;
+        animState.targetLookAt = null;
+
+        const deg = Number(e.target.value);
+        const phi = THREE.MathUtils.degToRad(deg);
+        const radius = camera.position.distanceTo(controls.target);
+
+        camera.position.set(
+          controls.target.x,
+          controls.target.y + radius * Math.cos(phi),
+          controls.target.z + radius * Math.sin(phi)
+        );
+        controls.update();
+        if (tiltValueEl) tiltValueEl.textContent = `${Math.round(deg)}°`;
+      });
+
+      slopeSlider?.addEventListener('input', (e) => {
+        applySlopeDeg(e.target.value, false);
+      });
+
+      window.addEventListener('resize', () => {
+        const w = Math.max(1, window.innerWidth);
+        const h = Math.max(1, window.innerHeight);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      });
+
+      renderChordInspector();
+
+      // Animation loop
+      function animate() {
+        requestAnimationFrame(animate);
+
+        if (animState.targetGroupRotZ !== null) {
+          const diffZ = animState.targetGroupRotZ - guitarAssembly.rotation.z;
+          if (Math.abs(diffZ) < 0.001) {
+            guitarAssembly.rotation.z = animState.targetGroupRotZ;
+            animState.targetGroupRotZ = null;
+          } else {
+            guitarAssembly.rotation.z += diffZ * 0.1;
+          }
+        }
+
+        if (
+          animState.targetPolarRad !== null &&
+          animState.targetRadius !== null &&
+          animState.targetLookAt !== null
+        ) {
+          const curPhi = controls.getPolarAngle();
+          const curRadius = camera.position.distanceTo(controls.target);
+
+          const nextPhi = THREE.MathUtils.lerp(curPhi, animState.targetPolarRad, 0.09);
+          const nextRadius = THREE.MathUtils.lerp(curRadius, animState.targetRadius, 0.09);
+          controls.target.lerp(animState.targetLookAt, 0.09);
+
+          camera.position.set(
+            controls.target.x,
+            controls.target.y + nextRadius * Math.cos(nextPhi),
+            controls.target.z + nextRadius * Math.sin(nextPhi)
+          );
+
+          if (
+            Math.abs(nextPhi - animState.targetPolarRad) < 0.002 &&
+            Math.abs(nextRadius - animState.targetRadius) < 0.015 &&
+            controls.target.distanceTo(animState.targetLookAt) < 0.015
+          ) {
+            controls.target.copy(animState.targetLookAt);
+            camera.position.set(
+              controls.target.x,
+              controls.target.y + animState.targetRadius * Math.cos(animState.targetPolarRad),
+              controls.target.z + animState.targetRadius * Math.sin(animState.targetPolarRad)
+            );
+            animState.targetPolarRad = null;
+            animState.targetRadius = null;
+            animState.targetLookAt = null;
+          }
+        }
+
+        controls.update();
+        syncTiltUI();
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    }
+
+    initViewer();
+  </script>
+
+</body></html>
