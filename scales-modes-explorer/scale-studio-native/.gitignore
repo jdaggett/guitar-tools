@@ -1,0 +1,65 @@
+node_modules/
+dist/
+release/
+.DS_Store
+*.log
+
+# Dependencies
+node_modules/
+
+# Build output (npm run dist)
+dist/
+out/
+release/
+build/Release/
+
+# Packaged artifacts
+*.dmg
+*.pkg
+*.exe
+*.msi
+*.AppImage
+*.deb
+*.rpm
+*.snap
+*.zip
+*.blockmap
+latest*.yml
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.cer
+
+# Caches
+.npm/
+.eslintcache
+.cache/
+.parcel-cache/
+.vite/
+*.tsbuildinfo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editors / IDEs
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+*.swp
+
+# Test coverage
+coverage/
+

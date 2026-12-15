@@ -1,0 +1,36 @@
+#cofPanel .cofhead{margin:0 0 10px;font:700 24px/32px 'Barlow Condensed',Barlow,system-ui,sans-serif}
+#cofPanel.collapsed .cof-wrap{display:none}
+#cofPanel.collapsed .cofhead{margin-bottom:0}
+.cof-wrap{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.cof-fig{width:338px;max-width:100%;flex:none}
+.cof-svg{width:100%;height:auto;display:block;overflow:visible}
+.cof-svg .sl{cursor:pointer;outline:none}
+.cof-svg .sl path{fill:var(--panel2);stroke:var(--line);stroke-width:1.5;transition:fill .12s}
+.cof-svg .sl:hover path{fill:var(--hover)}
+.cof-svg .sl.near path{fill:rgba(83,155,245,.22)}
+.cof-svg .sl.rel path{fill:rgba(83,155,245,.5)}
+.cof-svg .sl.self path{fill:#539bf5;stroke:#539bf5}
+.cof-svg .sl:focus-visible path{stroke:var(--text);stroke-width:2.5}
+.cof-svg text{pointer-events:none;fill:var(--text);font-family:Barlow,system-ui,sans-serif;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.cof-svg .sl.self text{fill:#fff}
+.cof-svg .mj{font-size:17px}
+.cof-svg .mn{font-size:12.5px}
+.cof-svg .ctr1{font-family:'Barlow Condensed',Barlow,system-ui,sans-serif;font-size:24px;font-weight:700;letter-spacing:.2px}
+.cof-svg .ctr2{font-family:'Barlow Condensed',Barlow,system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.2px;fill:var(--mute)}
+.cof-side{flex:1;min-width:240px}
+.coflab{font-size:12px;font-weight:700;color:var(--mute);text-transform:none;margin:10px 0 4px}
+.coflab:first-child{margin-top:0}
+.cofkey{font:700 64px/1.05 'Barlow Condensed',Barlow,system-ui,sans-serif}
+.cofsig{color:var(--mute);font-size:14px}
+.cofrel,.cofdia{display:flex;flex-wrap:wrap;gap:6px}
+.cofdia #cofPlay{margin-left:6px;height:32px;width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent}
+.cofdia button.hot{box-shadow:0 0 0 2px var(--accent)}
+.cofrel button,.cofdia button{height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:600 14px Barlow,system-ui,sans-serif;cursor:pointer}
+.cofrel button:hover,.cofdia button:hover{background:var(--hover)}
+.cofrel button small,.cofdia button small{color:var(--mute);font-weight:600;margin-left:5px}
+.cofdia button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.cofdia button.on small{color:#dfe9ff}
+@media (max-width:700px){
+  .cof-fig{width:293px;margin:0 auto}
+  .cofkey{font-size:52px}
+}

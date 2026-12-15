@@ -1,0 +1,12 @@
+{
+  "name": "@scale-studio/theory",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "description": "Music theory for guitar: notes, scales, chords, keys, voicings, fingerings, runs, progressions"
+}

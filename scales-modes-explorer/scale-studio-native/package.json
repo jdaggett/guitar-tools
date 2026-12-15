@@ -1,0 +1,35 @@
+{
+  "name": "scale-studio-workspace",
+  "private": true,
+  "version": "4.0.0",
+  "description": "Scale Studio and its reusable music components (theory, audio, circle of fifths, chords, fretboard)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "preinstall": "node scripts/check-node.js",
+    "dev": "npm run dev -w @scale-studio/app",
+    "start": "npm run start -w @scale-studio/app",
+    "build": "npm run build -w @scale-studio/app",
+    "dist": "npm run dist -w @scale-studio/app",
+    "dist:zip": "npm run dist:zip -w @scale-studio/app",
+    "dist:x64": "npm run dist:x64 -w @scale-studio/app",
+    "dist:universal": "npm run dist:universal -w @scale-studio/app",
+    "dist:win": "npm run dist:win -w @scale-studio/app",
+    "dist:linux": "npm run dist:linux -w @scale-studio/app",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.160.0",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.9"
+  }
+}

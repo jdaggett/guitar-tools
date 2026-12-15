@@ -1,0 +1,20 @@
+{
+  "name": "@scale-studio/fretboard",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@scale-studio/theory": "*",
+    "@scale-studio/ui": "*",
+    "three": "^0.160.0"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1"
+  },
+  "description": "Guitar fretboard (6 or 7 strings): display model, 3D neck (three.js) and flat SVG views, toolbar icons"
+}
