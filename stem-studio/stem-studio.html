@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>GuitarStem Studio — Offline DSP</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #101114;
+            --panel: #191b20;
+            --panel2: #22252c;
+            --line: #343943;
+            --muted: #a1a7b2;
+            --text: #f4f5f7;
+            --accent: #c7f36b;
+            --red: #ff8585
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: radial-gradient(ellipse at 80% -20%, #293524 0, transparent 40%), var(--bg);
+            color: var(--text);
+            font: 15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif
+        }
+
+        main {
+            max-width: 1050px;
+            margin: auto;
+            padding: 34px 22px 65px
+        }
+
+        .top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: var(--accent);
+            color: #171a11;
+            display: grid;
+            place-items: center;
+            font-size: 24px;
+            font-weight: 900
+        }
+
+        .eyebrow {
+            font-size: 11px;
+            letter-spacing: .16em;
+            color: var(--accent);
+            font-weight: 800
+        }
+
+        .brand h1 {
+            font-size: 22px;
+            margin: 0
+        }
+
+        .tag {
+            border: 1px solid var(--line);
+            border-radius: 30px;
+            padding: 7px 11px;
+            color: var(--muted);
+            font-size: 12px
+        }
+
+        .hero {
+            margin-bottom: 24px
+        }
+
+        .hero h2 {
+            font-size: clamp(30px, 5vw, 44px);
+            line-height: 1.07;
+            letter-spacing: -.05em;
+            margin: 0 0 10px
+        }
+
+        .hero p {
+            color: var(--muted);
+            max-width: 720px;
+            margin: 0
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px
+        }
+
+        .card {
+            background: linear-gradient(145deg, #1c1f25, #17191e);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 20px
+        }
+
+        .card h3 {
+            font-size: 15px;
+            margin: 0 0 15px
+        }
+
+        .num {
+            color: var(--accent);
+            font-size: 11px;
+            letter-spacing: .12em;
+            margin-right: 7px
+        }
+
+        .drop {
+            display: block;
+            border: 1px dashed #5c6571;
+            border-radius: 14px;
+            padding: 27px 15px;
+            text-align: center;
+            cursor: pointer
+        }
+
+        .drop:hover,
+        .drop.drag {
+            border-color: var(--accent);
+            background: #c7f36b0b
+        }
+
+        .drop strong {
+            display: block;
+            margin: 8px 0 3px
+        }
+
+        .drop small,
+        .muted,
+        .note {
+            color: var(--muted)
+        }
+
+        input[type=file] {
+            display: none
+        }
+
+        .fileline {
+            display: none;
+            margin-top: 12px;
+            padding: 11px;
+            border-radius: 10px;
+            background: var(--panel2);
+            align-items: center;
+            gap: 10px
+        }
+
+        .fileline.show {
+            display: flex
+        }
+
+        .filemeta {
+            min-width: 0;
+            flex: 1
+        }
+
+        .filemeta b {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        .filemeta small {
+            color: var(--muted)
+        }
+
+        button,
+        select {
+            font: inherit
+        }
+
+        button {
+            cursor: pointer;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 10px 13px;
+            background: #282c34;
+            color: var(--text);
+            font-weight: 650
+        }
+
+        button:disabled {
+            opacity: .45;
+            cursor: not-allowed
+        }
+
+        .primary {
+            background: var(--accent);
+            color: #171a11;
+            border-color: var(--accent)
+        }
+
+        audio {
+            width: 100%;
+            margin-top: 13px;
+            height: 36px;
+            display: none
+        }
+
+        audio.show {
+            display: block
+        }
+
+        .field {
+            margin: 14px 0
+        }
+
+        .field>label,
+        .fieldlabel {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 13px;
+            color: #d9dce2
+        }
+
+        .select {
+            width: 100%;
+            background: #111318;
+            color: var(--text);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 10px
+        }
+
+        .checks {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px
+        }
+
+        .checks label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            cursor: pointer
+        }
+
+        .checks input {
+            accent-color: var(--accent)
+        }
+
+        .rangehead {
+            display: flex;
+            justify-content: space-between
+        }
+
+        .rangehead output {
+            color: var(--accent);
+            font-size: 12px
+        }
+
+        input[type=range] {
+            width: 100%;
+            accent-color: var(--accent)
+        }
+
+        .status {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 12px;
+            min-height: 20px
+        }
+
+        .status.error {
+            color: var(--red)
+        }
+
+        .status.ok {
+            color: var(--accent)
+        }
+
+        .full {
+            grid-column: 1/-1
+        }
+
+        .notice {
+            border: 1px solid #596344;
+            background: #c7f36b0b;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 12px;
+            color: #dce5ca;
+            margin-top: 15px
+        }
+
+        .stem-empty {
+            border: 1px dashed var(--line);
+            border-radius: 12px;
+            padding: 22px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px
+        }
+
+        .stem {
+            display: grid;
+            grid-template-columns: 150px minmax(120px, 1fr) auto;
+            gap: 12px;
+            align-items: center;
+            padding: 13px 0;
+            border-bottom: 1px solid var(--line)
+        }
+
+        .stem:last-child {
+            border: 0
+        }
+
+        .stemname {
+            font-weight: 650;
+            font-size: 13px
+        }
+
+        .stem small {
+            display: block;
+            color: var(--muted);
+            font-weight: 400
+        }
+
+        .stem audio {
+            display: block;
+            width: 100%;
+            margin: 0;
+            height: 30px
+        }
+
+        .stem a {
+            font-size: 12px;
+            color: var(--accent);
+            text-decoration: none;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 7px 9px
+        }
+
+        .progress {
+            height: 6px;
+            background: #30343d;
+            border-radius: 9px;
+            overflow: hidden;
+            margin-top: 10px;
+            display: none
+        }
+
+        .progress>div {
+            height: 100%;
+            width: 0;
+            background: var(--accent);
+            transition: width .15s
+        }
+
+        .footer {
+            text-align: center;
+            color: #777e89;
+            font-size: 11px;
+            margin-top: 22px
+        }
+
+        @media(max-width:700px) {
+            .grid {
+                grid-template-columns: 1fr
+            }
+
+            .full {
+                grid-column: auto
+            }
+
+            .tag {
+                display: none
+            }
+
+            .stem {
+                grid-template-columns: 1fr auto
+            }
+
+            .stem audio {
+                grid-column: 1/-1;
+                grid-row: 2
+            }
+
+            .stem a {
+                grid-column: 2;
+                grid-row: 1
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <header class="top">
+            <div class="brand">
+                <div class="logo">♫</div>
+                <div>
+                    <div class="eyebrow">OFFLINE AUDIO WORKSPACE</div>
+                    <h1>Guitar Stem Studio</h1>
+                </div>
+            </div>
+            <div class="tag">NO UPLOADS · NO API · NO EXTERNAL LINKS</div>
+        </header>
+        <section class="hero">
+            <h2>Shape the mix.<br>Bring the guitar forward.</h2>
+            <p>Load an audio file and create local, filter-based audio layers right in this page. Preview and download
+                each result as a WAV file. Nothing is sent over the network.</p>
+        </section>
+        <div class="grid">
+            <section class="card">
+                <h3><span class="num">01 /</span> Import audio</h3><label class="drop" id="drop" for="audioFile">
+                    <div style="font-size:28px;color:var(--accent)">↥</div><strong>Drop an audio file
+                        here</strong><small>or click to browse · WAV, MP3, M4A, OGG, FLAC* </small>
+                </label><input id="audioFile" type="file" accept="audio/*,.flac">
+                <div class="fileline" id="fileline"><span>♫</span>
+                    <div class="filemeta"><b id="filename"></b><small id="filesize"></small></div><button
+                        id="remove">Remove</button>
+                </div><audio id="preview" controls></audio>
+                <div class="note" style="font-size:12px;margin-top:12px">*Format support depends on your browser. Your
+                    audio stays on your device.</div>
+            </section>
+            <section class="card">
+                <h3><span class="num">02 /</span> DSP separation settings</h3>
+                <div class="field"><label for="preset">Processing profile</label><select class="select" id="preset">
+                        <option value="guitar">Guitar focus — 6 layers</option>
+                        <option value="band">Band split — 5 layers</option>
+                        <option value="basic">Core split — 3 layers</option>
+                    </select></div>
+                <div class="field"><span class="fieldlabel">Layers to render</span>
+                    <div class="checks" id="targets"><label><input type="checkbox" value="guitar" checked> Guitar
+                            focus</label><label><input type="checkbox" value="bass" checked> Bass
+                            range</label><label><input type="checkbox" value="drums" checked>
+                            Transients</label><label><input type="checkbox" value="center" checked> Center / vocal
+                            range</label><label><input type="checkbox" value="side" checked> Stereo
+                            sides</label><label><input type="checkbox" value="high" checked> High frequencies</label>
+                    </div>
+                </div>
+                <div class="field">
+                    <div class="rangehead"><label for="focus">Guitar emphasis</label><output id="focusValue">8 /
+                            10</output></div><input id="focus" type="range" min="1" max="10" value="8">
+                </div>
+                <div class="field"><label for="quality">Render quality</label><select class="select" id="quality">
+                        <option value="1">Standard · faster</option>
+                        <option value="2" selected>High · default</option>
+                    </select></div><button class="primary" id="separate" style="width:100%;margin-top:7px"
+                    disabled>Render selected layers →</button>
+                <div class="progress" id="progress">
+                    <div id="bar"></div>
+                </div>
+                <div class="status" id="status">Choose an audio file to begin.</div>
+            </section>
+            <section class="card full">
+                <h3><span class="num">03 /</span> Layer mixer <span class="muted" id="stemCount"
+                        style="float:right;font-size:12px;font-weight:400">0 layers</span></h3>
+                <div id="stems" class="stem-empty">Your processed layers will appear here with individual players and
+                    WAV downloads.</div>
+                <div id="downloadAll" style="display:none;margin-top:15px"><button id="allBtn">Download all layers
+                        (.zip)</button></div>
+            </section>
+        </div>
+        <div class="notice"><b>Important — what this mode does:</b> This is genuine offline DSP, not AI instrument
+            recognition. It creates useful frequency- and stereo-based layers (band-pass guitar focus, low bass range,
+            transient emphasis, center, sides, and highs). Instruments overlap in frequency and stereo position, so
+            these are approximate mix layers—not clean, isolated guitar, vocal, or drum stems. For actual
+            instrument-specific separation, a trained AI model is required.</div>
+        <div class="footer">GUITAR STEM STUDIO · ALL PROCESSING RUNS LOCALLY IN THIS BROWSER</div>
+    </main>
+    <script>
+        (() => {
+            const $ = id => document.getElementById(id); let file = null, fileURL = null, audioBuffer = null, results = [], zipBlob = null;
+            const status = (s, t = '') => { $('status').textContent = s; $('status').className = 'status ' + t }; const fmt = n => n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : (n / 1048576).toFixed(2) + ' MB';
+            function load(f) { if (!f) return; if (fileURL) URL.revokeObjectURL(fileURL); file = f; fileURL = URL.createObjectURL(f); $('preview').src = fileURL; $('preview').classList.add('show'); $('filename').textContent = f.name; $('filesize').textContent = fmt(f.size); $('fileline').classList.add('show'); $('separate').disabled = false; audioBuffer = null; results.forEach(x => URL.revokeObjectURL(x.url)); results = []; $('stems').className = 'stem-empty'; $('stems').textContent = 'Ready to render selected layers.'; $('stemCount').textContent = '0 layers'; $('downloadAll').style.display = 'none'; status('Audio loaded. Select layers and render locally.'); }
+            $('audioFile').addEventListener('change', e => load(e.target.files[0])); $('drop').addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('drag') }); $('drop').addEventListener('dragleave', () => $('drop').classList.remove('drag')); $('drop').addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('drag'); load(e.dataTransfer.files[0]) }); $('remove').onclick = () => { file = null; audioBuffer = null; if (fileURL) URL.revokeObjectURL(fileURL); fileURL = null; $('preview').removeAttribute('src'); $('preview').classList.remove('show'); $('fileline').classList.remove('show'); $('separate').disabled = true; status('Choose an audio file to begin.'); }; $('focus').oninput = e => $('focusValue').textContent = e.target.value + ' / 10';
+            $('preset').onchange = () => { let v = $('preset').value; let on = v === 'guitar' ? ['guitar', 'bass', 'drums', 'center', 'side', 'high'] : v === 'band' ? ['guitar', 'bass', 'drums', 'center', 'side'] : ['guitar', 'bass', 'center']; document.querySelectorAll('#targets input').forEach(c => c.checked = on.includes(c.value)); };
+            function biquad(input, sr, type, freq, q = 0.707) { let out = new Float32Array(input.length), w = 2 * Math.PI * freq / sr, c = Math.cos(w), s = Math.sin(w), alpha = s / (2 * q), b0, b1, b2, a0, a1, a2; if (type === 'low') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = (1 - c) / 2; a0 = 1 + alpha; a1 = -2 * c; a2 = 1 - alpha } else if (type === 'high') { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = (1 + c) / 2; a0 = 1 + alpha; a1 = -2 * c; a2 = 1 - alpha } else { b0 = alpha; b1 = 0; b2 = -alpha; a0 = 1 + alpha; a1 = -2 * c; a2 = 1 - alpha } b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < input.length; i++) { let x = input[i], y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; out[i] = y; x2 = x1; x1 = x; y2 = y1; y1 = y } return out }
+            function encodeWav(channels, sr) { let n = channels[0].length, bytes = 44 + n * channels.length * 2, buf = new ArrayBuffer(bytes), v = new DataView(buf), p = 0; function str(s) { for (let i = 0; i < s.length; i++)v.setUint8(p++, s.charCodeAt(i)) } str('RIFF'); v.setUint32(p, bytes - 8, true); p += 4; str('WAVE'); str('fmt '); v.setUint32(p, 16, true); p += 4; v.setUint16(p, 1, true); p += 2; v.setUint16(p, channels.length, true); p += 2; v.setUint32(p, sr, true); p += 4; v.setUint32(p, sr * channels.length * 2, true); p += 4; v.setUint16(p, channels.length * 2, true); p += 2; v.setUint16(p, 16, true); p += 2; str('data'); v.setUint32(p, bytes - 44, true); p += 4; for (let i = 0; i < n; i++)for (let c = 0; c < channels.length; c++) { let x = Math.max(-1, Math.min(1, channels[c][i])); v.setInt16(p, x < 0 ? x * 32768 : x * 32767, true); p += 2 } return new Blob([buf], { type: 'audio/wav' }) }
+            function normalize(chs) { let peak = 0; for (let c of chs) for (let i = 0; i < c.length; i++)peak = Math.max(peak, Math.abs(c[i])); let gain = peak > 0 ? Math.min(1.8, .96 / peak) : 1; return chs.map(c => { let o = new Float32Array(c.length); for (let i = 0; i < c.length; i++)o[i] = c[i] * gain; return o }) }
+            async function render() { if (!file) return; let chosen = [...document.querySelectorAll('#targets input:checked')].map(x => x.value); if (!chosen.length) { status('Select at least one layer.', 'error'); return } $('separate').disabled = true; $('progress').style.display = 'block'; $('bar').style.width = '3%'; status('Decoding audio locally…'); try { if (!audioBuffer) { let ctx = new (window.AudioContext || window.webkitAudioContext)(); audioBuffer = await ctx.decodeAudioData(await file.arrayBuffer()); await ctx.close() } let sr = audioBuffer.sampleRate, n = audioBuffer.length, srcL = audioBuffer.getChannelData(0), srcR = audioBuffer.numberOfChannels > 1 ? audioBuffer.getChannelData(1) : srcL; let L = new Float32Array(srcL), R = new Float32Array(srcR), mid = new Float32Array(n), side = new Float32Array(n); for (let i = 0; i < n; i++) { mid[i] = (L[i] + R[i]) * .5; side[i] = (L[i] - R[i]) * .5 } let focus = +$('focus').value, low = biquad(mid, sr, 'low', Math.min(180, sr * .08)), guitar = biquad(biquad(mid, sr, 'high', Math.max(75, 110 - focus * 3)), sr, 'low', Math.min(6500, sr * .42)), vocal = biquad(biquad(mid, sr, 'high', 220), sr, 'low', Math.min(3600, sr * .42)), high = biquad(mid, sr, 'high', Math.min(4200, sr * .42)), trans = biquad(mid, sr, 'high', Math.min(1000, sr * .42)); let layers = { guitar: { name: 'Guitar focus', desc: 'Midrange band-pass · guitar-friendly range', channels: [guitar, guitar] }, bass: { name: 'Bass range', desc: 'Low-pass · low-frequency foundation', channels: [low, low] }, drums: { name: 'Transient emphasis', desc: 'High-pass transient-oriented layer', channels: [trans, trans] }, center: { name: 'Center / vocal range', desc: 'Mid channel · presence frequencies', channels: [vocal, vocal] }, side: { name: 'Stereo sides', desc: 'Left-minus-right ambience and panned content', channels: [side, new Float32Array(side.length).map(x => -x)] }, high: { name: 'High frequencies', desc: 'High-pass · cymbals, pick attack and brightness', channels: [high, high] } }; results.forEach(x => URL.revokeObjectURL(x.url)); results = []; $('stems').className = ''; $('stems').innerHTML = ''; for (let k = 0; k < chosen.length; k++) { let key = chosen[k], item = layers[key]; $('bar').style.width = Math.round((k / chosen.length) * 90 + 8) + '%'; status('Rendering ' + item.name + '…'); await new Promise(r => setTimeout(r, 15)); let chans = normalize(item.channels), blob = encodeWav(chans, sr), url = URL.createObjectURL(blob), name = item.name.replace(/[^a-z0-9]+/gi, '_').toLowerCase() + '.wav'; results.push({ name, blob, url, label: item.name }); let row = document.createElement('div'); row.className = 'stem'; let title = document.createElement('div'); title.className = 'stemname'; title.textContent = item.name; let desc = document.createElement('small'); desc.textContent = item.desc; title.append(desc); let player = document.createElement('audio'); player.controls = true; player.src = url; let a = document.createElement('a'); a.href = url; a.download = name; a.textContent = 'Download WAV'; row.append(title, player, a); $('stems').append(row) } $('stemCount').textContent = results.length + ' layers'; $('downloadAll').style.display = 'block'; $('bar').style.width = '100%'; status('Finished. ' + results.length + ' local layers rendered.', 'ok'); setTimeout(() => $('progress').style.display = 'none', 700) } catch (e) { console.error(e); status('Could not decode or process this file. Try WAV or MP3 in a current desktop browser.', 'error'); $('progress').style.display = 'none' } finally { $('separate').disabled = !file } }
+            $('separate').onclick = render;
+            // Build a simple ZIP archive without external libraries (store/no compression).
+            function crc32(data) { let c = -1; for (let i = 0; i < data.length; i++) { c ^= data[i]; for (let j = 0; j < 8; j++)c = (c >>> 1) ^ ((c & 1) ? 0xedb88320 : 0) } return (c ^ -1) >>> 0 }
+            function zip(files) { let enc = new TextEncoder(), locals = [], centrals = [], offset = 0; for (let f of files) { let name = enc.encode(f.name), data = new Uint8Array(f.bytes), crc = crc32(data), lh = new Uint8Array(30 + name.length), lv = new DataView(lh.buffer); lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true); lv.setUint16(26, name.length, true); lh.set(name, 30); locals.push(lh, data); let ch = new Uint8Array(46 + name.length), cv = new DataView(ch.buffer); cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true); cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true); ch.set(name, 46); centrals.push(ch); offset += lh.length + data.length } let centralSize = centrals.reduce((s, x) => s + x.length, 0), end = new Uint8Array(22), ev = new DataView(end.buffer); ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true); ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true); return new Blob([...locals, ...centrals, end], { type: 'application/zip' }) }
+            $('allBtn').onclick = async () => { if (!results.length) return; status('Preparing ZIP download…'); let fs = []; for (let r of results) fs.push({ name: r.name, bytes: await r.blob.arrayBuffer() }); let b = zip(fs), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'guitarstem-layers.zip'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 30000); status('ZIP download started.', 'ok') };
+        })();
+    </script>
+</body>
+
+</html>
