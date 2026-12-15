@@ -1,3 +1,0 @@
-# Chord Lab
-
-## Overview
